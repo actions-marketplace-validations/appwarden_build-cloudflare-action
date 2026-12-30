@@ -1,17 +1,17 @@
 import { defineConfig } from "tsup"
+import { resolveMiddlewareVersion } from "./src/middleware-version"
 
 const v = (value: string | number | boolean) => JSON.stringify(value)
 
-const getLatestMiddleware = () =>
-  fetch("https://registry.npmjs.org/@appwarden/middleware/latest")
-    .then((res) => res.json())
-    .then((result) => result.version)
-
-export default defineConfig(async () => {
-  const middlewareVersion = await getLatestMiddleware()
-  if (!middlewareVersion) {
-    throw new Error("Failed to fetch latest middleware version")
-  }
+export default defineConfig(() => {
+  // The committed `.middleware-version` is the source of truth for the version
+  // bundled into dist/, so a build is reproducible and CI's "Check for
+  // uncommitted changes" guard is meaningful. Resolving the latest published
+  // version here instead would make every build depend on npm state, so that
+  // guard would fail whenever a newer version is published.
+  //
+  // The scheduled middleware-sync workflow is what moves this pin forward.
+  const middlewareVersion = resolveMiddlewareVersion()
 
   console.log(`Building with @appwarden/middleware@${middlewareVersion}\n`)
 

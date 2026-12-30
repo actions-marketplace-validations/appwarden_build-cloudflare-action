@@ -22,13 +22,13 @@ jobs:
       issues: read
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6.4.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: latest
           cache: npm
@@ -45,10 +45,10 @@ jobs:
 
       - name: Create Version PR
         id: changesets
-        uses: changesets/action@v1.9.0
+        uses: changesets/action@v2.1.2
         with:
-          createGithubReleases: true
-          publish: npx changeset tag
+          create-github-releases: true
+          publish-script: npx changeset tag
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -69,7 +69,7 @@ jobs:
         uses: teunmooij/github-versioned-release@v1.2.1
         with:
           template: javascript-action
-          version: ${{ fromJSON(steps.changesets.outputs.publishedPackages)[0].version }}
+          version: ${{ fromJSON(steps.changesets.outputs.published-packages)[0].version }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -81,7 +81,7 @@ jobs:
 
       - name: Tag new major version target
         if: steps.changesets.outputs.published == 'true'
-        run: git tag -f ${{ env.MAJOR_VERSION }} v${{ fromJSON(steps.changesets.outputs.publishedPackages)[0].version }}
+        run: git tag -f ${{ env.MAJOR_VERSION }} v${{ fromJSON(steps.changesets.outputs.published-packages)[0].version }}
 
       - name: Push new tag
         if: steps.changesets.outputs.published == 'true'

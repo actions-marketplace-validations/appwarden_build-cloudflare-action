@@ -39,9 +39,11 @@ describe("index", () => {
         [
           "app.example.com",
           {
-            "lock-page-slug": "/maintenance",
-            "csp-mode": "enforced",
-            "csp-directives": { "default-src": "'self'" },
+            website: {
+              "lock-page-slug": "/maintenance",
+              "csp-mode": "enforced",
+              "csp-directives": { "default-src": "'self'" },
+            },
           },
         ],
       ],
@@ -54,25 +56,31 @@ describe("index", () => {
       [
         "app.example.com",
         {
-          "lock-page-slug": "/maintenance",
-          "csp-mode": "enforced",
-          "csp-directives": { "default-src": "'self'" },
+          website: {
+            "lock-page-slug": "/maintenance",
+            "csp-mode": "enforced",
+            "csp-directives": { "default-src": "'self'" },
+          },
         },
       ],
       [
         "staging.example.com",
         {
-          "lock-page-slug": "/maintenance",
-          "csp-mode": "report-only",
-          "csp-directives": { "default-src": "'self'" },
+          website: {
+            "lock-page-slug": "/maintenance",
+            "csp-mode": "report-only",
+            "csp-directives": { "default-src": "'self'" },
+          },
         },
       ],
       [
         "api.example.com",
         {
-          "lock-page-slug": "/maintenance",
-          "csp-mode": "disabled",
-          "csp-directives": { "default-src": "'self'" },
+          website: {
+            "lock-page-slug": "/maintenance",
+            "csp-mode": "disabled",
+            "csp-directives": { "default-src": "'self'" },
+          },
         },
       ],
     ])
@@ -122,6 +130,7 @@ describe("index", () => {
       expect(mockGetMiddlewareOptions).toHaveBeenCalledWith(
         mockConfig.appwardenApiToken,
         expect.any(Function),
+        undefined,
       )
 
       // Verify directory creation
@@ -133,7 +142,7 @@ describe("index", () => {
       )
 
       // Verify file generation
-      expect(mockFs.writeFile).toHaveBeenCalledTimes(4)
+      expect(mockFs.writeFile).toHaveBeenCalledTimes(5)
       expect(mockFs.writeFile).toHaveBeenCalledWith(
         ".appwarden/generated-middleware/package.json",
         expect.stringContaining('"version": "1.0.0"'),
@@ -149,6 +158,14 @@ describe("index", () => {
       expect(mockFs.writeFile).toHaveBeenCalledWith(
         ".appwarden/generated-middleware/generated-config.mjs",
         expect.any(String),
+      )
+      expect(mockFs.writeFile).toHaveBeenCalledWith(
+        ".appwarden/generated-middleware/pnpm-workspace.yaml",
+        expect.stringContaining("esbuild: true"),
+      )
+      expect(mockFs.writeFile).toHaveBeenCalledWith(
+        ".appwarden/generated-middleware/pnpm-workspace.yaml",
+        expect.stringContaining("workerd: true"),
       )
 
       // Verify outputs are set
@@ -367,6 +384,13 @@ describe("index", () => {
       await main()
 
       expect(mockCore.setFailed).not.toHaveBeenCalled()
+      // The requested hostnames are passed to the config fetch so it can scope
+      // each request with `?fqdn=`.
+      expect(mockGetMiddlewareOptions).toHaveBeenCalledWith(
+        mockConfig.appwardenApiToken,
+        expect.any(Function),
+        ["app.example.com", "staging.example.com"],
+      )
       expect(mockCore.setOutput).toHaveBeenCalledWith(
         "hostnames",
         "app.example.com, staging.example.com",
